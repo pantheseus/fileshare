@@ -1,0 +1,15 @@
+{
+  "name": "file-sharing-app",
+  "version": "1.0.0",
+  "description": "Secure P2P file sharing app — mobile to laptop and back",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "socket.io": "^4.6.1",
+    "uuid": "^9.0.0"
+  }
+}

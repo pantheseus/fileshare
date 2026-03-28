@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FileShare — Transfer Room</title>
+  <meta name="description" content="Secure peer-to-peer file transfer room." />
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>" />
+</head>
+<body>
+  <div class="bg-gradient"></div>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <a class="navbar-logo" href="/">
+      <div class="logo-icon">⚡</div>
+      <span class="logo-text">FileShare</span>
+    </a>
+    <div class="conn-status" id="connStatus">
+      <div class="conn-dot connecting" id="connDot"></div>
+      <span id="connLabel">Connecting…</span>
+    </div>
+    <a href="/" class="btn btn-ghost btn-sm" style="margin-left:auto;">← Back</a>
+  </nav>
+
+  <div class="container">
+    <div class="room-layout" id="roomLayout">
+
+      <!-- ═══════════════ MAIN PANEL ═══════════════ -->
+      <div style="display:flex; flex-direction:column; gap:20px;">
+
+        <!-- SENDER: Drop zone (hidden for receivers) -->
+        <div id="senderPanel">
+
+          <!-- Transfer UI (shown immediately now) -->
+          <div id="transferPanel">
+
+            <!-- Drop zone -->
+            <div class="drop-zone" id="dropZone">
+              <div class="drop-icon">📂</div>
+              <div class="drop-text">Drop files here to send</div>
+              <div class="drop-sub">or click to choose files · any format, any size</div>
+              <input type="file" id="fileInput" multiple style="display:none;" />
+            </div>
+
+            <!-- File list -->
+            <div id="fileListWrap" class="hidden" style="margin-top:16px;">
+              <div class="section-title">Ready to send</div>
+              <div class="file-list" id="fileList"></div>
+
+              <!-- Send controls -->
+              <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+                <button class="btn btn-primary flex-1" id="sendBtn" onclick="sendFiles()">
+                  ⚡ Send All Files
+                </button>
+                <button class="btn btn-ghost btn-sm" onclick="clearFiles()">Clear</button>
+              </div>
+            </div>
+
+            <!-- Transfer progress -->
+            <div id="progressPanel" class="hidden" style="margin-top:16px;">
+              <div class="card">
+                <div class="section-title">Sending</div>
+                <div id="currentFileName" class="fw-600 mb-12" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+                <div class="progress-wrap mb-8">
+                  <div class="progress-bar" id="progressBar"></div>
+                </div>
+                <div class="stats-row mt-12">
+                  <div class="stat-card">
+                    <div class="stat-val" id="statSent">0 MB</div>
+                    <div class="stat-lbl">Sent</div>
+                  </div>
+                  <div class="stat-card">
+                    <div class="stat-val" id="statTotal">0 MB</div>
+                    <div class="stat-lbl">Total</div>
+                  </div>
+                  <div class="stat-card">
+                    <div class="stat-val" id="statSpeed">— MB/s</div>
+                    <div class="stat-lbl">Speed</div>
+                  </div>
+                  <div class="stat-card">
+                    <div class="stat-val" id="statPct">0%</div>
+                    <div class="stat-lbl">Progress</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Done panel -->
+            <div id="donePanel" class="hidden" style="margin-top:16px;">
+              <div class="status-bar success">
+                <div class="pulse-dot" style="animation:none; opacity:1;"></div>
+                ✅ All files sent successfully!
+              </div>
+              <div style="margin-top:12px; display:flex; gap:10px;">
+                <button class="btn btn-secondary btn-sm" onclick="resetSender()">Send more files</button>
+                <a href="/" class="btn btn-ghost btn-sm">Close room</a>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- RECEIVER PANEL -->
+        <div id="receiverPanel" class="hidden">
+          <div class="card">
+            <div class="waiting-anim" id="receiverWaiting">
+              <div class="waiting-rings">
+                <span></span><span></span><span></span>
+              </div>
+              <div class="text-center">
+                <div style="font-size:1.1rem; font-weight:600;">Waiting for files…</div>
+                <div class="text-muted text-sm mt-8">The sender will start the transfer shortly</div>
+              </div>
+            </div>
+
+            <!-- Receiving progress -->
+            <div id="receivingProgress" class="hidden">
+              <div class="section-title">Receiving</div>
+              <div id="rcvFileName" class="fw-600 mb-12" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+              <div class="progress-wrap mb-8">
+                <div class="progress-bar" id="rcvProgressBar"></div>
+              </div>
+              <div class="stats-row mt-12">
+                <div class="stat-card">
+                  <div class="stat-val" id="rcvStatReceived">0 MB</div>
+                  <div class="stat-lbl">Received</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-val" id="rcvStatTotal">0 MB</div>
+                  <div class="stat-lbl">Total</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-val" id="rcvStatSpeed">— MB/s</div>
+                  <div class="stat-lbl">Speed</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-val" id="rcvStatPct">0%</div>
+                  <div class="stat-lbl">Progress</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Received files list -->
+            <div id="receivedFilesWrap" style="margin-top:16px;"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ═══════════════ SIDE PANEL ═══════════════ -->
+      <div style="display:flex; flex-direction:column; gap:16px;">
+
+        <!-- Room Code -->
+        <div class="card card-sm">
+          <div class="section-title">Room Code</div>
+          <div class="code-display" id="roomCodeDisplay" title="Click to copy" onclick="copyCode()">——————</div>
+          <div class="text-xs text-muted text-center mt-8">Click to copy · share with the receiver</div>
+        </div>
+
+        <!-- QR Code -->
+        <div class="card card-sm" id="qrCard">
+          <div class="section-title">Scan to Join</div>
+          <div id="qrcode"></div>
+          <div class="text-xs text-muted text-center mt-8">Scan with mobile camera</div>
+        </div>
+
+        <!-- Connection info -->
+        <div class="card card-sm">
+          <div class="section-title">Session</div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="text-muted text-sm">Role</span>
+              <span class="badge" id="roleBadge">—</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="text-muted text-sm">Security</span>
+              <span class="badge badge-green">🔒 AES-256 E2EE</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="text-muted text-sm">Transfer</span>
+              <span class="badge badge-teal">WebSocket Relay</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="text-muted text-sm">Peer</span>
+              <span class="badge" id="peerBadge">Waiting</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Disconnect -->
+        <button class="btn btn-danger btn-sm btn-block" onclick="if(confirm('Leave this room?')) window.location='/'">
+          Leave Room
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/qrcode.min.js"></script>
+  <script src="/js/room.js"></script>
+</body>
+</html>
