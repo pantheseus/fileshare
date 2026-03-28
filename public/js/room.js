@@ -7,11 +7,11 @@
 const params    = new URLSearchParams(window.location.search);
 const ROOM_CODE = (params.get('code') || '').toUpperCase();
 const MY_ROLE   = params.get('role') || 'sender'; // 'sender' | 'receiver'
-const SECRET_KEY = window.location.hash.substring(1).toUpperCase();
+const SECRET_KEY = ROOM_CODE;
 
-if (!ROOM_CODE || ROOM_CODE.length !== 6 || !SECRET_KEY || SECRET_KEY.length !== 8) { window.location.href = '/'; }
+if (!ROOM_CODE || ROOM_CODE.length !== 5) { window.location.href = '/'; }
 
-const FULL_CODE = `${ROOM_CODE}-${SECRET_KEY}`;
+const FULL_CODE = ROOM_CODE;
 
 // ── Config ─────────────────────────────────────────────────
 const CHUNK_SIZE = 1024 * 1024; // 1 MB slice for massive throughput
@@ -110,14 +110,14 @@ async function initUI() {
         const res = await fetch('/api/ip');
         const data = await res.json();
         const origin = data.ip ? `http://${data.ip}:${data.port}` : location.origin;
-        const joinUrl = `${origin}/?join=${ROOM_CODE}#${SECRET_KEY}`;
+        const joinUrl = `${origin}/?join=${ROOM_CODE}`;
         new QRCode(document.getElementById('qrcode'), {
           text: joinUrl, width: 200, height: 200,
           colorDark: '#7c3aed', colorLight: '#ffffff',
           correctLevel: QRCode.CorrectLevel.H
         });
       } catch (err) {
-        const joinUrl = `${location.origin}/?join=${ROOM_CODE}#${SECRET_KEY}`;
+        const joinUrl = `${location.origin}/?join=${ROOM_CODE}`;
         new QRCode(document.getElementById('qrcode'), {
           text: joinUrl, width: 200, height: 200, colorDark: '#7c3aed', colorLight: '#ffffff'
         });

@@ -39,11 +39,11 @@ app.get('*', (req, res) => {
 // Active rooms: Map<roomCode, { sockets: Set<socketId>, hostId: string }>
 const rooms = new Map();
 
-// Generate a random 6-character routing code
+// Generate a random 5-digit routing code
 function generateCode() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const chars = '0123456789';
   let code = '';
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 5; i++) {
     code += chars.charAt(Math.floor(Math.random() * chars.length));
   }
   return code;
@@ -63,7 +63,7 @@ io.on('connection', (socket) => {
       requestedCode = null;
     }
     
-    if (requestedCode && typeof requestedCode === 'string' && requestedCode.length === 6) {
+    if (requestedCode && typeof requestedCode === 'string' && requestedCode.length === 5) {
       code = requestedCode;
       // If room already exists, we just take over as host (useful for page refresh)
     } else {

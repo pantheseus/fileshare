@@ -36,9 +36,7 @@ function handleCreate() {
   socket.emit('create-room', (res) => {
     hideLoading();
     if (res.success) {
-      // Zero-Knowledge: AES Key is generated fully locally and appended as URL Hash
-      const secret = Math.random().toString(36).substring(2, 10).toUpperCase();
-      window.location.href = `/room.html?code=${res.code}&role=sender#${secret}`;
+      window.location.href = `/room.html?code=${res.code}&role=sender`;
     } else {
       showToast('Failed to create room. Please try again.', 'error');
     }
@@ -48,20 +46,18 @@ function handleCreate() {
 // ── Join Room ────────────────────────────────────────────────
 function handleJoin(e) {
   if (e) e.stopPropagation();
-  const inputVal = document.getElementById('joinInput').value.trim().toUpperCase();
-  if (!inputVal || inputVal.length !== 15 || !inputVal.includes('-')) {
-    showToast('Please enter a valid 15-character secure code.', 'warning');
+  const inputVal = document.getElementById('joinInput').value.trim();
+  if (!inputVal || inputVal.length !== 5) {
+    showToast('Please enter a valid 5-digit code.', 'warning');
     document.getElementById('joinInput').focus();
     return;
   }
 
-  const [room, key] = inputVal.split('-');
-
   showLoading('Joining room…');
-  socket.emit('join-room', room, (res) => {
+  socket.emit('join-room', inputVal, (res) => {
     hideLoading();
     if (res.success) {
-      window.location.href = `/room.html?code=${res.code}&role=receiver#${key}`;
+      window.location.href = `/room.html?code=${res.code}&role=receiver`;
     } else {
       showToast(res.error || 'Could not join room.', 'error');
     }
@@ -73,14 +69,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const urlParams = new URLSearchParams(window.location.search);
   const autoJoin  = (urlParams.get('join') || '').toUpperCase();
   if (autoJoin) {
-    const hash = window.location.hash.substring(1).toUpperCase();
-    if (hash && hash.length === 8) {
-      window.location.href = `/room.html?code=${autoJoin}&role=receiver#${hash}`;
-    } else {
-      const input = document.getElementById('joinInput');
-      if (input) {
-        input.value = autoJoin;
-      }
+    const input = document.getElementById('joinInput');
+    if (input) {
+      input.value = autoJoin;
+      setTimeout(() => handleJoin(null), 600);
     }
   }
 });
@@ -93,10 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (e.key === 'Enter') handleJoin(null);
     });
     input.addEventListener('input', () => {
-      let val = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-      let formatted = val.substring(0, 6);
-      if (val.length > 6) formatted += '-' + val.substring(6, 14);
-      input.value = formatted;
+      input.value = input.value.replace(/[^0-9]/g, '').substring(0, 5);
     });
   }
 });
